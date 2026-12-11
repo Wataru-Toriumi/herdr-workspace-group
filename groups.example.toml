@@ -1,0 +1,8 @@
+[[groups]]
+name = "仕事"
+labels = ["api-*", "web-*"]
+
+[[groups]]
+name = "個人開発"
+labels = ["notes"]
+repositories = ["dotfiles", "herdr-*"]
