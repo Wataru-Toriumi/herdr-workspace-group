@@ -42,3 +42,17 @@ macOS または Linux の Herdr TUI 0.9.5 以降に対応します。ビルド�
 見出しは展開したサイドバーの表示行です。見出し自体の折りたたみはできません。並べ替えはセッションのワークスペース順にも反映され、ワークスペース番号が変わります。
 
 [Herdr プラグイン仕様](https://herdr.dev/tui/docs/plugins/) · [サイドバーの設定](https://herdr.dev/tui/docs/configuration/) · [Socket API](https://herdr.dev/tui/docs/socket-api/)
+
+## 開発とCI
+
+リポジトリのルートで、CI と同じビルド・テスト・静的解析を実行できます。
+
+```sh
+mise trust
+mise install
+mise run build
+mise run test
+mise run lint
+```
+
+PR と `main` への push で、Linux・macOS のビルドと race 検出付きテスト、Linux の lint が走ります。`v0.1.0` のようなバージョンタグを push すると、同じ CI を通過したコミットに対してリリースノート付きの GitHub Release を作成します。
