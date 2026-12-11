@@ -1,0 +1,51 @@
+id = "workspace-group"
+name = "Workspace Groups"
+version = "0.1.0"
+min_herdr_version = "0.9.5"
+description = "Group sidebar workspaces using ordered name and repository rules."
+platforms = ["macos", "linux"]
+
+[[build]]
+command = ["go", "build", "-o", "workspace-group", "."]
+
+
+[[actions]]
+id = "apply"
+title = "Apply workspace groups"
+contexts = ["workspace"]
+command = ["./workspace-group"]
+
+[[startup]]
+command = ["./workspace-group"]
+
+[[events]]
+on = "workspace.created"
+command = ["./workspace-group"]
+
+[[events]]
+on = "workspace.renamed"
+command = ["./workspace-group"]
+
+[[events]]
+on = "workspace.closed"
+command = ["./workspace-group"]
+
+[[events]]
+on = "worktree.created"
+command = ["./workspace-group"]
+
+[[events]]
+on = "worktree.opened"
+command = ["./workspace-group"]
+
+[[events]]
+on = "workspace.updated"
+command = ["./workspace-group"]
+
+[[events]]
+on = "workspace.moved"
+command = ["./workspace-group"]
+
+[[events]]
+on = "workspace.reordered"
+command = ["./workspace-group"]
