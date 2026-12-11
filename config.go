@@ -12,8 +12,10 @@ import (
 	"github.com/pelletier/go-toml/v2"
 )
 
+const maxHeadingRunes = 80 // Herdr's limit for a workspace metadata token value.
+
 type rule struct {
-	name         string
+	heading      string
 	labels       []*regexp.Regexp
 	repositories []*regexp.Regexp
 }
@@ -31,6 +33,7 @@ func readRules(path string) ([]rule, error) {
 	var config struct {
 		Groups []struct {
 			Name         string   `toml:"name"`
+			Icon         string   `toml:"icon"`
 			Labels       []string `toml:"labels"`
 			Repositories []string `toml:"repositories"`
 		} `toml:"groups"`
@@ -42,12 +45,23 @@ func readRules(path string) ([]rule, error) {
 	var rules []rule
 	names := make(map[string]bool)
 	for _, g := range config.Groups {
-		if g.Name == "" || strings.TrimSpace(g.Name) != g.Name || utf8.RuneCountInString(g.Name) > 80 ||
+		if g.Name == "" || strings.TrimSpace(g.Name) != g.Name || utf8.RuneCountInString(g.Name) > maxHeadingRunes ||
 			strings.IndexFunc(g.Name, func(r rune) bool { return !unicode.IsPrint(r) }) >= 0 {
 			return nil, fmt.Errorf("invalid group name %q: use 1–80 printable characters with no outer whitespace", g.Name)
 		}
 		if names[g.Name] {
 			return nil, fmt.Errorf("duplicate group name: %s", g.Name)
+		}
+		heading := g.Name
+		if g.Icon != "" {
+			if strings.TrimSpace(g.Icon) != g.Icon || strings.IndexFunc(g.Icon, unicode.IsControl) >= 0 ||
+				strings.ContainsAny(g.Icon, "\u2028\u2029") {
+				return nil, fmt.Errorf("%s: icon must be a single line with no control characters or outer whitespace", g.Name)
+			}
+			heading = g.Icon + " " + g.Name
+			if utf8.RuneCountInString(heading) > maxHeadingRunes {
+				return nil, fmt.Errorf("%s: icon, space and group name must fit within %d characters", g.Name, maxHeadingRunes)
+			}
 		}
 		if len(g.Labels)+len(g.Repositories) == 0 {
 			return nil, fmt.Errorf("%s: supply at least one label or repository pattern", g.Name)
@@ -61,7 +75,7 @@ func readRules(path string) ([]rule, error) {
 			return nil, fmt.Errorf("%s repositories: %w", g.Name, err)
 		}
 		names[g.Name] = true
-		rules = append(rules, rule{name: g.Name, labels: labels, repositories: repos})
+		rules = append(rules, rule{heading: heading, labels: labels, repositories: repos})
 	}
 	return rules, nil
 }

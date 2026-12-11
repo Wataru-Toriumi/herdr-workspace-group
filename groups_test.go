@@ -5,8 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -120,5 +120,53 @@ func TestPlanChanges(t *testing.T) {
 	changes = planChanges([]workspace{first, second, other}, rules)
 	if len(changes.moveOrder) != 0 || len(changes.headers) != 0 {
 		t.Fatalf("reapplying a grouped layout produced changes: %+v", changes)
+	}
+}
+
+func TestGroupIcon(t *testing.T) {
+	const icon = "👩🏽‍💻"
+	const config = "[[groups]]\nname = '開発'\nlabels = ['api-*']\n"
+	ws := []workspace{
+		{ID: "first", Label: "api-main", Tokens: map[string]string{token: "開発"}},
+		{ID: "second", Label: "api-next"},
+	}
+	for _, tc := range []struct{ setting, want string }{
+		{"icon = '" + icon + "'", icon + " 開発"},
+		{"icon = '★'", "★ 開発"},
+		{"icon = ''", "開発"},
+		{"icon = '◆'", "◆ 開発"},
+		{"", "開発"},
+	} {
+		rules := rulesFrom(t, config+tc.setting)
+		changes := planChanges(ws, rules)
+		if len(changes.moveOrder) != 0 || len(changes.headers) != 1 {
+			t.Fatalf("%q: expected a single header update, got %+v", tc.setting, changes)
+		}
+		h := changes.headers[0]
+		if h.workspaceID != "first" || h.label == nil || *h.label != tc.want {
+			t.Fatalf("%q: expected %q on first workspace, got %+v", tc.setting, tc.want, h)
+		}
+		ws[0].Tokens[token] = *h.label
+	}
+}
+
+func TestIconValidation(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "groups.toml")
+	for _, tc := range []struct {
+		value string // TOML value
+		valid bool
+	}{
+		{"'" + strings.Repeat("★", 78) + "'", true}, // Space and name occupy two more characters.
+		{"'" + strings.Repeat("★", 79) + "'", false},
+		{`"a\nb"`, false}, {`"a\u001Bb"`, false}, {`"a\u2028b"`, false}, {`"★ "`, false},
+	} {
+		text := "[[groups]]\nname = 'A'\nlabels = ['*']\nicon = " + tc.value
+		if err := os.WriteFile(path, []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+		_, err := readRules(path)
+		if (err == nil) != tc.valid {
+			t.Errorf("icon %s: valid=%t, err=%v", tc.value, tc.valid, err)
+		}
 	}
 }

@@ -79,7 +79,7 @@ func groupLayout(workspaces []workspace, rules []rule) ([]string, map[string]str
 	var order []string
 	for i, r := range rules {
 		if bucket := buckets[i]; len(bucket) > 0 {
-			headers[bucket[0]] = r.name
+			headers[bucket[0]] = r.heading
 			order = append(order, bucket...)
 		}
 	}

@@ -2,7 +2,7 @@
 
 Herdr TUI の Spaces サイドバーを、ワークスペース名やリポジトリ名で自動的にグループ分けするプラグインです。グループの先頭に見出しを表示し、グループ内では現在の並び順を保ちます。
 
-![Herdr TUI の左サイドバーで「仕事」に web-site と api-server、「個人開発」に notes、「未分類」に demo が並び、右ペインに対応する groups.toml が表示されている](docs/images/workspace-groups.png)
+![Herdr TUI の左サイドバーで「💼 仕事」に web-site と api-server、「個人開発」に notes、「未分類」に demo が並び、右ペインに対応する groups.toml が表示されている](docs/images/workspace-groups.png)
 
 ## セットアップ
 
