@@ -84,6 +84,19 @@ const (
 	lastTree   = indent + "╰"
 )
 
+func treeGlyph(index, count int) string {
+	switch {
+	case count == 1:
+		return singleTree
+	case index == 0:
+		return firstTree
+	case index == count-1:
+		return lastTree
+	default:
+		return middleTree
+	}
+}
+
 // Herdr shares token names across sources and workspace.list omits their
 // owners. Leave existing tree and gap values we never emit untouched.
 func foreignLayoutValue(key, value string) bool {
@@ -127,16 +140,7 @@ func groupLayout(workspaces []workspace, rules []rule) (order []string, layout m
 			heading = rules[i].heading
 		}
 		for j, id := range b.topLevel {
-			glyph := middleTree
-			switch {
-			case len(b.topLevel) == 1:
-				glyph = singleTree
-			case j == 0:
-				glyph = firstTree
-			case j == len(b.topLevel)-1:
-				glyph = lastTree
-			}
-			layout[id] = map[string]string{treeToken: glyph}
+			layout[id] = map[string]string{treeToken: treeGlyph(j, len(b.topLevel))}
 		}
 		layout[b.all[0]][headingToken] = heading
 		if len(order) < len(workspaces) {
