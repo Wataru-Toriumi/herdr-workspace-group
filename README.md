@@ -2,7 +2,9 @@
 
 Herdr TUI の Spaces サイドバーで、ワークスペースを名前やリポジトリ名で自動的にグループ分けします。各グループの先頭には「💼 仕事」のような見出しを付けられます。グループ内の並び順はそのままです。
 
-![左のサイドバーでは「💼 仕事」に web-site と api-server、「個人開発」に notes、「未分類」に demo が並ぶ。右のペインには対応する groups.toml が表示されている。](docs/images/workspace-groups.png)
+![Spaces の「💼 仕事」に web-site、api-server、api-worker がツリーで並び、「個人開発」と「未分類」の名前も同じ位置に揃っている。右のペインには対応する groups.toml が表示されている。](docs/images/workspace-groups.png)
+
+見出しは各グループの先頭に一度だけ表示します。ツリー記号で状態アイコンと名前の位置を揃え、グループの間にだけ空行を入れます。ワークスペース名は変更しません。
 
 ## セットアップ
 
@@ -17,16 +19,19 @@ macOS または Linux の Herdr TUI 0.9.5 以降に対応します。ビルド�
    cp -n groups.example.toml "$(herdr plugin config-dir workspace-group)/groups.toml"
    ```
 
-2. Herdr の `~/.config/herdr/config.toml` の `[ui.sidebar.spaces]` に見出し行を追加します。すでに `rows` がある場合は、先頭に `[{ token = "$workspace_group", bold = true }]` を追加してください。標準レイアウトを使っている場合の設定は以下のとおりです。
+2. Herdr の `~/.config/herdr/config.toml` で `[ui.sidebar.spaces]` の `rows` を設定します。すでに見出し行がある場合は、`state_icon` の前に `$tree` を追加し、末尾に `["$group_end"]` の行を追加します。
 
    ```toml
    [ui.sidebar.spaces]
    rows = [
      [{ token = "$workspace_group", bold = true }],
-     ["state_icon", "workspace"],
+     [{ token = "$tree", fg = "#89b4fa" }, "state_icon", "workspace"],
      ["branch", "git_status"],
+     ["$group_end"],
    ]
    ```
+
+   グループ間の空行が不要なら、`["$group_end"]` の行を省けます。
 
 3. Herdr を起動し、対象セッションで設定を反映します。
 

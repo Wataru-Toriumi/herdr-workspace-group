@@ -9,10 +9,7 @@ import (
 	"syscall"
 )
 
-const (
-	source = "workspace-group"
-	token  = "workspace_group"
-)
+const source = "workspace-group"
 
 func apply() error {
 	address := os.Getenv("HERDR_SOCKET_PATH")

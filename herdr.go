@@ -53,11 +53,11 @@ func (s herdrSocket) syncGroups(rules []rule) error {
 			return err
 		}
 	}
-	for _, h := range changes.headers {
+	for _, change := range changes.metadata {
 		params := map[string]any{
-			"workspace_id": h.workspaceID,
+			"workspace_id": change.workspaceID,
 			"source":       source,
-			"tokens":       map[string]*string{token: h.label},
+			"tokens":       change.tokens,
 		}
 		if err := s.call("workspace.report_metadata", params, nil); err != nil {
 			return err

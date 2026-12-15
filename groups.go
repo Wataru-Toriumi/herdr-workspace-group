@@ -68,59 +68,130 @@ func ids(workspaces []workspace) []string {
 	return result
 }
 
-func groupLayout(workspaces []workspace, rules []rule) ([]string, map[string]string) {
-	buckets := make([][]string, len(rules)+1)
-	for _, unit := range workspaceUnits(workspaces) {
-		i := groupIndex(unit, rules)
-		buckets[i] = append(buckets[i], ids(unit)...)
-	}
+const (
+	headingToken = "workspace_group"
+	treeToken    = "tree"
+	endToken     = "group_end"
 
-	headers := make(map[string]string)
-	var order []string
-	for i, r := range rules {
-		if bucket := buckets[i]; len(bucket) > 0 {
-			headers[bucket[0]] = r.heading
-			order = append(order, bucket...)
-		}
+	// Herdr trims whitespace and skips empty rows. A zero-width space keeps
+	// the two-column indent on rows without a heading and the inter-group gap.
+	spacer = "\u200b"
+	indent = spacer + "  "
+
+	singleTree = "─"
+	firstTree  = "╭"
+	middleTree = indent + "├"
+	lastTree   = indent + "╰"
+)
+
+func treeGlyph(index, count int) string {
+	switch {
+	case count == 1:
+		return singleTree
+	case index == 0:
+		return firstTree
+	case index == count-1:
+		return lastTree
+	default:
+		return middleTree
 	}
-	if len(order) == 0 {
-		return ids(workspaces), headers
-	}
-	if rest := buckets[len(rules)]; len(rest) > 0 {
-		headers[rest[0]] = "未分類"
-		order = append(order, rest...)
-	}
-	return order, headers
 }
 
-type headerChange struct {
+// Herdr shares token names across sources and workspace.list omits their
+// owners. Leave existing tree and gap values we never emit untouched.
+func foreignLayoutValue(key, value string) bool {
+	switch key {
+	case treeToken:
+		return value != singleTree && value != firstTree && value != middleTree && value != lastTree
+	case endToken:
+		return value != spacer
+	default:
+		return false
+	}
+}
+
+func groupLayout(workspaces []workspace, rules []rule) (order []string, layout map[string]map[string]string) {
+	type bucket struct {
+		all, topLevel []string
+	}
+	buckets := make([]bucket, len(rules)+1)
+	for _, unit := range workspaceUnits(workspaces) {
+		b := &buckets[groupIndex(unit, rules)]
+		for _, w := range unit {
+			b.all = append(b.all, w.ID)
+			// Herdr already draws the tree for nested worktrees.
+			if len(unit) == 1 || !w.Worktree.Linked {
+				b.topLevel = append(b.topLevel, w.ID)
+			}
+		}
+	}
+	if len(buckets[len(rules)].all) == len(workspaces) {
+		return ids(workspaces), nil
+	}
+
+	layout = make(map[string]map[string]string)
+	for i, b := range buckets {
+		if len(b.all) == 0 {
+			continue
+		}
+		order = append(order, b.all...)
+		heading := "未分類"
+		if i < len(rules) {
+			heading = rules[i].heading
+		}
+		for j, id := range b.topLevel {
+			layout[id] = map[string]string{treeToken: treeGlyph(j, len(b.topLevel))}
+		}
+		layout[b.all[0]][headingToken] = heading
+		if len(order) < len(workspaces) {
+			// Place the gap after the entire family, including linked worktrees.
+			last := b.all[len(b.all)-1]
+			if layout[last] == nil {
+				layout[last] = make(map[string]string)
+			}
+			layout[last][endToken] = spacer
+		}
+	}
+	return order, layout
+}
+
+type metadataChange struct {
 	workspaceID string
-	label       *string // nil clears the current heading.
+	tokens      map[string]*string // A JSON null clears a stale token.
 }
 
 type workspaceChanges struct {
 	moveOrder []string
-	headers   []headerChange
+	metadata  []metadataChange
 }
 
 func planChanges(workspaces []workspace, rules []rule) workspaceChanges {
-	order, headers := groupLayout(workspaces, rules)
+	order, layout := groupLayout(workspaces, rules)
 	var changes workspaceChanges
 	if !slices.Equal(order, ids(workspaces)) {
 		changes.moveOrder = order
 	}
 
 	for _, w := range workspaces {
-		label, want := headers[w.ID]
-		current, has := w.Tokens[token]
-		if want == has && current == label {
-			continue
+		updates := make(map[string]*string)
+		for _, key := range []string{headingToken, treeToken, endToken} {
+			value, want := layout[w.ID][key]
+			current, has := w.Tokens[key]
+			if has && foreignLayoutValue(key, current) {
+				continue
+			}
+			if want == has && current == value {
+				continue
+			}
+			if want {
+				updates[key] = &value
+			} else {
+				updates[key] = nil
+			}
 		}
-		change := headerChange{workspaceID: w.ID}
-		if want {
-			change.label = &label
+		if len(updates) > 0 {
+			changes.metadata = append(changes.metadata, metadataChange{w.ID, updates})
 		}
-		changes.headers = append(changes.headers, change)
 	}
 	return changes
 }
